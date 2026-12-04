@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- 塩基配列の外部漏洩を防ぐため、外部通信先は GoatCounter 統計サーバーのみに厳格制限 -->
+  <meta http-equiv="Content-Security-Policy" content="connect-src https://*.goatcounter.com; object-src 'none'; form-action 'none';">
+  <meta name="description" content="Free online DNA and RNA sequence converter for research. Generate reverse complement, complement, reverse, and T/U swap sequences in FASTA or plain string format. 塩基配列（DNA/RNA）の逆相補鎖・相補鎖・逆向き・T⇔U変換ツール。">
+  <title>DNA / RNA Sequence Converter | Reverse Complement, Complement &amp; T/U Swap</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- ページ上部ヘッダー（タイトル＆ワンクリック言語切り替え） -->
+  <header class="site-header" role="banner">
+    <div class="header-inner">
+      <div class="brand-title-group">
+        <h1 id="appTitleText" class="app-title">DNA / RNA Sequence Converter</h1>
+        <span
+          id="securityBadgeText"
+          class="security-badge"
+          title="Your sequences and files are processed strictly inside your browser memory and are never transmitted to any server."
+        >Client-Side Processing (Sequences Never Sent)</span>
+      </div>
+
+      <!-- 英語（デフォルト）⇔ 日本語 ワンクリック切り替え（次回起動時も記憶） -->
+      <div class="lang-switcher" role="group" aria-label="Language selection / 言語切り替え">
+        <button type="button" class="lang-btn active" data-lang="en" id="langEnBtn">English</button>
+        <button type="button" class="lang-btn" data-lang="ja" id="langJaBtn">日本語</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- 1. 塩基配列の入力セクション -->
+    <section id="inputSection" class="card input-card" aria-labelledby="inputHeading">
+      <div class="section-header">
+        <div>
+          <h2 id="inputHeading" class="section-title">1. Input Nucleotide Sequence (Single, Multi-FASTA, or File Upload)</h2>
+          <p id="inputDescText" class="section-desc">
+            Paste your DNA/RNA sequence(s) directly, or select / drag &amp; drop a FASTA or plain text file (.fasta, .fa, .txt).
+          </p>
+        </div>
+        <div class="sample-actions">
+          <button type="button" id="loadSingleSampleBtn" class="btn btn-outline btn-sm">Sample (Single)</button>
+          <button type="button" id="loadMultiSampleBtn" class="btn btn-outline btn-sm">Sample (Multi-FASTA)</button>
+          <button type="button" id="clearInputBtn" class="btn btn-danger-outline btn-sm">Clear</button>
+        </div>
+      </div>
+
+      <!-- ファイルアップロード＆ドラッグ＆ドロップ枠 -->
+      <div id="dropZone" class="file-drop-zone">
+        <div class="file-drop-content">
+          <label for="fileInput" id="chooseFileLabel" class="btn btn-secondary file-select-label">
+            Choose File
+          </label>
+          <input
+            type="file"
+            id="fileInput"
+            accept=".fasta,.fa,.fna,.ffn,.frn,.fas,.seq,.txt,text/plain"
+            class="visually-hidden"
+          >
+          <span id="loadedFileName" class="file-status-text">or drag &amp; drop a FASTA / text file here (max 20 MB)</span>
+        </div>
+      </div>
+
+      <!-- テキスト入力欄 -->
+      <div class="textarea-wrapper">
+        <label for="sequenceInput" class="visually-hidden">Sequence Input</label>
+        <textarea
+          id="sequenceInput"
+          class="sequence-textarea input-textarea"
+          rows="6"
+          spellcheck="false"
+          autocapitalize="off"
+          autocomplete="off"
+          autocorrect="off"
+          placeholder="Example 1 (Raw sequence):&#10;atgcGCTAGCTAGCTAGC&#10;&#10;Example 2 (Single or Multi-FASTA):&#10;&gt;Sample_1&#10;ATGCGATCGATCG&#10;&gt;Sample_2&#10;AUGCCCUUAA"
+        ></textarea>
+      </div>
+
+      <!-- 許可文字モード切り替え ＆ 入力ステータス -->
+      <div class="input-footer-bar">
+        <div class="option-group">
+          <span id="allowedCharsLabel" class="option-label">Allowed Characters:</span>
+          <div class="segmented-control" role="group" aria-label="Allowed nucleotide characters">
+            <button type="button" class="seg-btn active" data-iupac="false" id="iupacOffBtn">
+              Standard 5 Bases (A, T, G, C, U)
+            </button>
+            <button type="button" class="seg-btn" data-iupac="true" id="iupacOnBtn">
+              IUPAC Ambiguity Codes (N, R, Y, etc.)
+            </button>
+          </div>
+        </div>
+        <div id="inputStats" class="stats-summary" aria-live="polite">
+          Paste or load a sequence to validate and convert automatically
+        </div>
+      </div>
+    </section>
+
+    <!-- エラー警告ボックス（不正文字検出時のみ表示） -->
+    <div id="errorBanner" class="error-banner hidden" role="alert" aria-live="assertive">
+      <div id="errorBannerTitle" class="error-banner-title">Input Validation Error (Output halted to prevent misconversion)</div>
+      <div id="errorMessage" class="error-banner-body"></div>
+    </div>
+
+    <!-- 2. 出力ワークスペース（入力の下・出力の上に4つのタブを配置し、下スクロール時は画面上端に固定） -->
+    <div class="output-workspace">
+      <div class="sticky-tabs-bar">
+        <nav class="mode-tabs" role="tablist" aria-label="Output conversion mode tabs">
+          <button
+            type="button"
+            class="mode-tab active"
+            role="tab"
+            aria-selected="true"
+            data-mode="reverse_complement"
+            id="tab-reverse_complement"
+          >
+            <span id="tabRevCompMain" class="tab-main-label">Reverse Complement</span>
+            <span id="tabRevCompSub" class="tab-sub-label">Standard antiparallel</span>
+            <span id="tabRevCompPill" class="direction-pill pill-standard">5' → 3'</span>
+          </button>
+
+          <button
+            type="button"
+            class="mode-tab"
+            role="tab"
+            aria-selected="false"
+            data-mode="reverse"
+            id="tab-reverse"
+          >
+            <span id="tabRevMain" class="tab-main-label">Reverse</span>
+            <span id="tabRevSub" class="tab-sub-label">Order reversed only</span>
+            <span id="tabRevPill" class="direction-pill pill-neutral">Reversed</span>
+          </button>
+
+          <button
+            type="button"
+            class="mode-tab"
+            role="tab"
+            aria-selected="false"
+            data-mode="complement"
+            id="tab-complement"
+          >
+            <span id="tabCompMain" class="tab-main-label">Complement</span>
+            <span id="tabCompSub" class="tab-sub-label">Paired bases in place</span>
+            <span id="tabCompPill" class="direction-pill pill-caution">3' → 5' Caution</span>
+          </button>
+
+          <button
+            type="button"
+            class="mode-tab"
+            role="tab"
+            aria-selected="false"
+            data-mode="tu_swap"
+            id="tab-tu_swap"
+          >
+            <span id="tabSwapMain" class="tab-main-label">T ⇔ U Swap</span>
+            <span id="tabSwapSub" class="tab-sub-label">Direct T ↔ U conversion</span>
+            <span id="tabSwapPill" class="direction-pill pill-swap">5' → 3' (T↔U)</span>
+          </button>
+        </nav>
+
+        <button type="button" id="scrollToInputBtn" class="btn btn-subtle btn-sm scroll-top-btn">
+          ↑ Input
+        </button>
+      </div>
+
+      <!-- 出力セクション本体（選択中のタブを1つ大きく表示） -->
+      <section id="outputSection" class="card output-card" role="tabpanel" aria-labelledby="activeOutputTitle">
+        <div class="output-mode-banner" id="outputModeBanner">
+          <div class="output-mode-info">
+            <div class="output-title-row">
+              <h2 id="activeOutputTitle" class="output-main-title">Reverse Complement</h2>
+              <span id="activeDirectionBadge" class="direction-badge badge-standard">5' → 3' Standard</span>
+            </div>
+            <p id="activeModeDescription" class="output-mode-desc">
+              Reverses the sequence and converts each base to its complementary partner. Standard 5' → 3' representation for PCR primers and sequence analysis.
+            </p>
+          </div>
+
+          <!-- ワンクリックコピー ＆ ファイル保存 -->
+          <div class="primary-output-actions">
+            <button type="button" id="copyOutputBtn" class="btn btn-primary btn-lg" disabled>
+              Copy to Clipboard
+            </button>
+            <button type="button" id="downloadOutputBtn" class="btn btn-secondary" disabled>
+              Download File
+            </button>
+          </div>
+        </div>
+
+        <!-- 出力後の表示・表記切り替えコントロールパネル -->
+        <div class="output-controls-grid">
+          <!-- ① 出力形式: FASTA ⇔ 改行なし文字列 -->
+          <div class="control-box">
+            <span id="formatLabel" class="control-label">Output Format</span>
+            <div class="segmented-control" role="group" aria-label="Output format">
+              <button type="button" class="seg-btn active" data-format="fasta" id="formatFastaBtn">FASTA Format</button>
+              <button type="button" class="seg-btn" data-format="plain" id="formatPlainBtn">Plain String (No Line Breaks)</button>
+            </div>
+          </div>
+
+          <!-- ② FASTA折り返し文字数 -->
+          <div class="control-box" id="wrapControlBox">
+            <label for="lineWidthInput" id="wrapLabel" class="control-label">FASTA Line Wrap</label>
+            <div class="wrap-width-controls">
+              <input
+                type="number"
+                id="lineWidthInput"
+                class="width-number-input"
+                value="60"
+                min="0"
+                max="10000"
+                step="1"
+                title="Enter 0 for a single uninterrupted line below the FASTA header"
+              >
+              <span id="wrapUnitText" class="unit-text">bp/line</span>
+              <button type="button" class="btn btn-chip active" data-width-preset="60">60</button>
+              <button type="button" class="btn btn-chip" data-width-preset="80">80</button>
+              <button type="button" class="btn btn-chip" data-width-preset="0" id="wrapNoBreakBtn">Single Line</button>
+            </div>
+          </div>
+
+          <!-- ③ DNA出力 / RNA出力の切り替え -->
+          <div class="control-box" id="nucleicTypeControlBox">
+            <span id="naLabel" class="control-label">Output Nucleic Acid</span>
+            <div class="segmented-control" role="group" aria-label="Output nucleic acid type">
+              <button type="button" class="seg-btn active" data-na="DNA" id="naDnaBtn">Output as DNA (T)</button>
+              <button type="button" class="seg-btn" data-na="RNA" id="naRnaBtn">Output as RNA (U)</button>
+            </div>
+            <p id="tuSwapNotice" class="control-note hidden">
+              * In "T ⇔ U Swap" tab, T→U and U→T are swapped directly.
+            </p>
+          </div>
+
+          <!-- ④ 大文字・小文字の切り替え -->
+          <div class="control-box">
+            <span id="caseLabel" class="control-label">Letter Case</span>
+            <div class="segmented-control" role="group" aria-label="Letter case">
+              <button type="button" class="seg-btn active" data-case="preserve" id="casePreserveBtn">Original Case</button>
+              <button type="button" class="seg-btn" data-case="upper" id="caseUpperBtn">UPPERCASE</button>
+              <button type="button" class="seg-btn" data-case="lower" id="caseLowerBtn">lowercase</button>
+            </div>
+          </div>
+
+          <!-- ⑤ FASTAヘッダーへの変換名追記 ON/OFF -->
+          <div class="control-box" id="headerSuffixControlBox">
+            <span id="headerSuffixLabel" class="control-label">FASTA Header Style</span>
+            <div class="segmented-control" role="group" aria-label="FASTA header style">
+              <button type="button" class="seg-btn active" data-suffix="true" id="suffixOnBtn">Append Mode Suffix</button>
+              <button type="button" class="seg-btn" data-suffix="false" id="suffixOffBtn">Keep Original Header</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- メインの大きな出力表示エリア -->
+        <div class="output-viewer-wrapper">
+          <div class="output-meta-bar">
+            <span id="outputMetaInfo" class="output-meta-text">Converted sequence will appear here</span>
+            <span id="copyFeedbackText" class="copy-feedback" aria-live="polite"></span>
+          </div>
+          <label for="sequenceOutput" class="visually-hidden">Converted Sequence Output</label>
+          <textarea
+            id="sequenceOutput"
+            class="sequence-textarea output-textarea"
+            rows="14"
+            readonly
+            spellcheck="false"
+            placeholder="Enter a nucleotide sequence above to display the converted result for the selected tab."
+          ></textarea>
+        </div>
+      </section>
+    </div>
+
+    <!-- 3. 研究品質検証（自動単体テスト実行パネル） -->
+    <section class="card verification-card">
+      <div class="verification-row">
+        <div>
+          <h2 id="verifyTitle" class="verification-title">Core Logic Verification &amp; Self-Test</h2>
+          <p id="verifyDesc" class="verification-desc">
+            All sequence conversion functions are concisely written in converter.js for easy code inspection. Run the built-in unit test suite anytime below.
+          </p>
+        </div>
+        <button type="button" id="runSelfTestBtn" class="btn btn-outline">
+          Run Self-Test
+        </button>
+      </div>
+      <div id="selfTestResultBox" class="self-test-result hidden" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <!-- フッター（プライバシー・外部送信規律/GDPR透明性公表・研究免責表記） -->
+  <footer class="app-footer">
+    <div class="footer-inner">
+      <p class="footer-policy">
+        <strong id="footerPrivacyTitle">Sequence Privacy &amp; Data Protection:</strong>
+        <span id="footerPrivacyBody">All input sequences and uploaded files are processed strictly in your browser memory and are never transmitted to or stored on any external server. Only your display language preference (EN/JA) is saved locally in your browser.</span>
+      </p>
+      <p class="footer-policy">
+        <strong id="footerAnalyticsTitle">Anonymous Usage Statistics (Cookie-Free):</strong>
+        <span id="footerAnalyticsBody">When published online, this site may use GoatCounter (provider: GoatCounter / Martin Tournoij), a cookie-free, privacy-friendly analytics service, solely to count page views and feature usage clicks (such as copy/download actions). Transmitted items are limited to page URL, referrer, browser/screen type, country-level region, and anonymous button event names—nucleotide sequences and file names are never accessed or transmitted.</span>
+      </p>
+      <p class="footer-disclaimer">
+        <strong id="footerDisclaimerTitle">Research Use Disclaimer:</strong>
+        <span id="footerDisclaimerBody">While the conversion logic is rigorously unit-tested, please verify final sequences and strand orientation (5' → 3' vs. 3' → 5') before ordering primers or conducting experiments.</span>
+      </p>
+    </div>
+  </footer>
+
+  <!-- ローカル（file://）でもWeb公開時でも確実に動作する標準スクリプト読み込み -->
+  <script src="converter.js"></script>
+  <script src="test_converter.js"></script>
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
