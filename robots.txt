@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://lab-tools-ado.github.io/sequence-converter/sitemap.xml

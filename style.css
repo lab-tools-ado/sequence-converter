@@ -784,6 +784,46 @@ body {
   background-color: #f0fdf4;
 }
 
+/* 機能・用語ガイドセクション */
+.guide-main-title {
+  margin: 0 0 6px 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.guide-intro-text {
+  margin: 0 0 14px 0;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+}
+
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.guide-item {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+}
+
+.guide-item-title {
+  margin: 0 0 4px 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.guide-item-body {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
 .app-footer {
   margin-top: 36px;
   padding: 24px 20px;
@@ -836,5 +876,9 @@ body {
 
   .output-textarea {
     min-height: 260px;
+  }
+
+  .guide-grid {
+    grid-template-columns: 1fr;
   }
 }

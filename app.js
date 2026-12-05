@@ -24,18 +24,59 @@
   // ファイル誤読込によるフリーズを防ぐ安全上限（20MB）
   const MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024;
 
-  // モードごとの固定スタイル定義
+  // モードごとの固定スタイルおよびアクセス解析用の分かりやすい表示ラベル定義
   const MODE_STYLE = {
-    reverse_complement: { badgeClass: 'badge-standard', bannerClass: '' },
-    reverse: { badgeClass: 'badge-standard', bannerClass: '' },
-    complement: { badgeClass: 'badge-caution', bannerClass: 'banner-caution' },
-    tu_swap: { badgeClass: 'badge-swap', bannerClass: 'banner-swap' }
+    reverse_complement: {
+      badgeClass: 'badge-standard',
+      bannerClass: '',
+      analyticsSlug: '1-reverse_complement',
+      analyticsLabel: '1. 逆相補鎖 (Reverse Complement)'
+    },
+    reverse: {
+      badgeClass: 'badge-standard',
+      bannerClass: '',
+      analyticsSlug: '2-reverse',
+      analyticsLabel: '2. 逆向き (Reverse)'
+    },
+    complement: {
+      badgeClass: 'badge-caution',
+      bannerClass: 'banner-caution',
+      analyticsSlug: '3-complement',
+      analyticsLabel: '3. 相補鎖 (Complement)'
+    },
+    tu_swap: {
+      badgeClass: 'badge-swap',
+      bannerClass: 'banner-swap',
+      analyticsSlug: '4-tu_swap',
+      analyticsLabel: '4. T⇔U変換 (T/U Swap)'
+    }
   };
 
   // =========================================================================
   // 1. GoatCounter の安全な初期化と利用回数（匿名イベント）カウント
   //    ※ 入力された塩基配列やファイル名には一切アクセスしない設計
   // =========================================================================
+
+  // count.js の非同期読み込み完了前に発生した操作イベントを取りこぼさないための軽量キュー（最大10件）
+  const pendingAnalyticsEvents = [];
+  // 1回の配列入力中に同じタブが文字入力のたびに重複カウントされるのを防ぐ記録セット
+  const countedTabsForCurrentInput = new Set();
+
+  function flushPendingAnalyticsEvents() {
+    if (!window.goatcounter || typeof window.goatcounter.count !== 'function') return;
+    while (pendingAnalyticsEvents.length > 0) {
+      const ev = pendingAnalyticsEvents.shift();
+      try {
+        window.goatcounter.count({
+          path: ev.path,
+          title: ev.title,
+          event: true
+        });
+      } catch (_) {
+        // ブロッカー等で通信できない場合もアプリの動作には一切影響させない
+      }
+    }
+  }
 
   function initGoatCounterIfConfigured() {
     const code = GOATCOUNTER_SITE_CODE.trim();
@@ -49,11 +90,12 @@
     script.async = true;
     script.dataset.goatcounter = `https://${code.toLowerCase()}.goatcounter.com/count`;
     script.src = 'https://gc.zgo.at/count.js';
+    script.addEventListener('load', flushPendingAnalyticsEvents);
     document.head.appendChild(script);
   }
 
   /**
-   * 機能の利用回数（コピー・ファイル保存・ファイル読込）のみを匿名カウントします。
+   * 機能の利用回数（タブ表示・コピー・ファイル保存・ファイル読込）のみを匿名カウントします。
    * 塩基配列やファイル名は引数にも送信内容にも一切含めません。
    */
   function trackAnonymousUsageEvent(eventKey, eventTitle) {
@@ -67,7 +109,28 @@
       } catch (_) {
         // ブロッカー等で通信できない場合もアプリの動作には一切影響させない
       }
+      return;
     }
+    // Web公開環境かつ count.js ロード中の場合のみキューに保持（ローカル file:// では保持しない）
+    if (
+      GOATCOUNTER_SITE_CODE.trim() !== '' &&
+      (window.location.protocol === 'https:' || window.location.protocol === 'http:') &&
+      pendingAnalyticsEvents.length < 10
+    ) {
+      pendingAnalyticsEvents.push({ path: eventKey, title: eventTitle });
+    }
+  }
+
+  /**
+   * 有効な塩基配列が変換・表示されている状態で、使用されたタブ（4種類）を1入力につき1回ずつ公平に記録します。
+   * これにより、初期タブ（逆相補鎖）も切り替え後のタブも同じ基準で人気度を比較できます。
+   */
+  function trackActiveTabUsageOncePerInput(mode) {
+    if (countedTabsForCurrentInput.has(mode)) return;
+    countedTabsForCurrentInput.add(mode);
+    const info = MODE_STYLE[mode];
+    if (!info) return;
+    trackAnonymousUsageEvent(`tab-${info.analyticsSlug}`, `タブ利用: ${info.analyticsLabel}`);
   }
 
   // =========================================================================
@@ -186,6 +249,17 @@
     runSelfTestBtn: document.getElementById('runSelfTestBtn'),
     selfTestResultBox: document.getElementById('selfTestResultBox'),
 
+    guideHeading: document.getElementById('guideHeading'),
+    guideIntro: document.getElementById('guideIntro'),
+    guideCard1Title: document.getElementById('guideCard1Title'),
+    guideCard1Body: document.getElementById('guideCard1Body'),
+    guideCard2Title: document.getElementById('guideCard2Title'),
+    guideCard2Body: document.getElementById('guideCard2Body'),
+    guideCard3Title: document.getElementById('guideCard3Title'),
+    guideCard3Body: document.getElementById('guideCard3Body'),
+    guideCard4Title: document.getElementById('guideCard4Title'),
+    guideCard4Body: document.getElementById('guideCard4Body'),
+
     footerPrivacyTitle: document.getElementById('footerPrivacyTitle'),
     footerPrivacyBody: document.getElementById('footerPrivacyBody'),
     footerAnalyticsTitle: document.getElementById('footerAnalyticsTitle'),
@@ -298,6 +372,17 @@
     el.verifyDesc.textContent = dict.verifyDesc;
     el.runSelfTestBtn.textContent = dict.runTestBtn;
 
+    el.guideHeading.textContent = dict.guideHeading;
+    el.guideIntro.textContent = dict.guideIntro;
+    el.guideCard1Title.textContent = dict.guideCard1Title;
+    el.guideCard1Body.textContent = dict.guideCard1Body;
+    el.guideCard2Title.textContent = dict.guideCard2Title;
+    el.guideCard2Body.textContent = dict.guideCard2Body;
+    el.guideCard3Title.textContent = dict.guideCard3Title;
+    el.guideCard3Body.textContent = dict.guideCard3Body;
+    el.guideCard4Title.textContent = dict.guideCard4Title;
+    el.guideCard4Body.textContent = dict.guideCard4Body;
+
     el.footerPrivacyTitle.textContent = dict.footerPrivacyTitle;
     el.footerPrivacyBody.textContent = dict.footerPrivacyBody;
     el.footerAnalyticsTitle.textContent = dict.footerAnalyticsTitle;
@@ -358,6 +443,7 @@
     const rawText = el.sequenceInput.value;
 
     if (rawText.trim() === '') {
+      countedTabsForCurrentInput.clear();
       el.errorBanner.classList.add('hidden');
       el.sequenceOutput.value = '';
       el.inputStats.textContent = dict.statsIdle;
@@ -374,6 +460,9 @@
     }
 
     el.errorBanner.classList.add('hidden');
+
+    // 有効な配列に対して現在表示されている出力タブの利用を記録（同一入力中は1タブ1回）
+    trackActiveTabUsageOncePerInput(state.mode);
 
     const totalBases = parsed.records.reduce((sum, r) => sum + r.sequence.length, 0);
     const hasBothTandU = parsed.records.some(
@@ -435,7 +524,11 @@
     }
 
     if (succeeded) {
-      trackAnonymousUsageEvent(`copy-${state.mode}`, `Copy (${state.mode})`);
+      const modeMeta = MODE_STYLE[state.mode];
+      trackAnonymousUsageEvent(
+        `copy-${modeMeta.analyticsSlug}`,
+        `コピー実行: ${modeMeta.analyticsLabel}`
+      );
       state.isCopiedActive = true;
       el.copyOutputBtn.textContent = dict.copiedBtn;
       el.copyOutputBtn.classList.add('copied');
@@ -456,7 +549,11 @@
     const text = el.sequenceOutput.value;
     if (!text) return;
 
-    trackAnonymousUsageEvent(`download-${state.mode}`, `Download (${state.mode})`);
+    const modeMeta = MODE_STYLE[state.mode];
+    trackAnonymousUsageEvent(
+      `download-${modeMeta.analyticsSlug}`,
+      `ファイル保存: ${modeMeta.analyticsLabel}`
+    );
 
     const ext = state.outputFormat === 'fasta' ? 'fasta' : 'txt';
     const fileName = `converted_${state.mode}.${ext}`;
@@ -477,6 +574,7 @@
   // =========================================================================
 
   function resetInputOnFileError(errorMsg) {
+    countedTabsForCurrentInput.clear();
     el.sequenceInput.value = '';
     state.fileStatusState = { type: 'default', name: '', bytes: 0 };
     renderFileStatusText();
@@ -503,7 +601,8 @@
         return;
       }
 
-      trackAnonymousUsageEvent('load-file', 'Load Sequence File');
+      countedTabsForCurrentInput.clear();
+      trackAnonymousUsageEvent('file-upload', 'ファイル一括読込 (File Upload)');
       el.sequenceInput.value = content;
       state.fileStatusState = { type: 'file', name: file.name, bytes: file.size };
       renderFileStatusText();
@@ -656,6 +755,7 @@
 
   // サンプル配列読み込み・クリア・スクロール補助
   el.loadSingleSampleBtn.addEventListener('click', () => {
+    countedTabsForCurrentInput.clear();
     el.sequenceInput.value =
       '>Sample_Primer_Target\n' +
       'atgcGTACGTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAG\n' +
@@ -666,6 +766,7 @@
   });
 
   el.loadMultiSampleBtn.addEventListener('click', () => {
+    countedTabsForCurrentInput.clear();
     el.sequenceInput.value =
       '>Gene_Alpha_DNA\n' +
       'ATGCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATC\n' +

@@ -9,7 +9,7 @@
 
   const TRANSLATIONS = {
     en: {
-      pageTitle: 'DNA / RNA Sequence Converter | Reverse Complement, Complement & T/U Swap',
+      pageTitle: 'DNA / RNA Sequence Converter | シーケンスコンバーター・塩基配列変換 (Reverse Complement & FASTA)',
       appTitle: 'DNA / RNA Sequence Converter',
       securityBadge: 'Client-Side Processing (Sequences Never Sent)',
       securityBadgeTitle: 'Your sequences and files are processed strictly inside your browser memory and are never transmitted to any server.',
@@ -121,6 +121,18 @@
       verifyDesc: 'All sequence conversion functions are concisely written in converter.js for easy code inspection. Run the built-in unit test suite anytime below.',
       runTestBtn: 'Run Self-Test',
 
+      // 下部：機能・用語リファレンス（SEO・研究者向けガイド）
+      guideHeading: 'Quick Reference: DNA / RNA Sequence Converter (塩基配列変換・シーケンスコンバーター)',
+      guideIntro: 'A browser-based nucleotide sequence converter for molecular biology, genetics, and bioinformatics research. Supports single sequences, multi-FASTA batch files, IUPAC ambiguity codes, and case preservation.',
+      guideCard1Title: "Reverse Complement (逆相補鎖 / 5' → 3')",
+      guideCard1Body: "Reverses the sequence order and pairs complementary bases (A↔T/U, G↔C). Standard 5' → 3' output for PCR primer design, cDNA synthesis, and sequence alignment (e.g., 5'-ATGC-3' → 5'-GCAT-3').",
+      guideCard2Title: 'Reverse (逆向き配列)',
+      guideCard2Body: 'Inverts the sequence from end to start without complementary base pairing (e.g., ATGC → CGTA), optionally normalizing between DNA (T) and RNA (U) notation.',
+      guideCard3Title: "Complement (相補鎖 / 3' → 5')",
+      guideCard3Body: "Replaces each nucleotide with its Watson-Crick partner in place without reversing order, representing the antiparallel 3' → 5' strand (e.g., 5'-ATGC-3' → 3'-TACG-5').",
+      guideCard4Title: 'T ⇔ U Swap & FASTA Formatter (T・U変換 / FASTA整形)',
+      guideCard4Body: 'Directly converts Thymine (T) ↔ Uracil (U) for DNA/RNA transcription notation, and switches instantly between wrapped FASTA format (default 60 bp/line) and plain uninterrupted strings.',
+
       // フッター表記（データ保護・外部送信公表・研究免責）
       footerPrivacyTitle: 'Sequence Privacy & Data Protection:',
       footerPrivacyBody: 'All input sequences and uploaded files are processed strictly in your browser memory and are never transmitted to or stored on any external server. Only your display language preference (EN/JA) is saved locally in your browser.',
@@ -155,7 +167,7 @@
     },
 
     ja: {
-      pageTitle: '塩基配列（DNA / RNA）変換ツール｜逆相補鎖・相補鎖・逆向き・T⇔U変換',
+      pageTitle: 'シーケンスコンバーター・塩基配列変換ツール｜DNA / RNA 逆相補鎖・相補鎖・逆向き・T⇔U・FASTA変換',
       appTitle: '塩基配列（DNA / RNA）変換システム',
       securityBadge: 'ブラウザ内完結・配列データの外部送信なし',
       securityBadgeTitle: '入力された塩基配列やファイルはお使いのブラウザのメモリ内でのみ処理され、外部サーバーへ送信されることはありません。',
@@ -266,6 +278,18 @@
       verifyTitle: '変換ロジックの正確性確認・自己診断テスト',
       verifyDesc: '文字列変換のコア処理はすべて converter.js のみに簡潔に記述されています。下のボタンから既知配列による自動検証テストをいつでも実行できます。',
       runTestBtn: '自己診断テストを実行',
+
+      // 下部：機能・用語リファレンス（SEO・研究者向けガイド）
+      guideHeading: 'シーケンスコンバーター（塩基配列変換ツール）機能・用語ガイド',
+      guideIntro: '分子生物学・遺伝子工学・バイオインフォマティクス研究向けの無料オンライン配列変換Webアプリです。1本のDNA/RNA配列からマルチFASTAファイルの一括変換、IUPAC縮重塩基、大小文字の保持までブラウザ内完結で対応しています。',
+      guideCard1Title: "逆相補鎖（Reverse Complement / 5' → 3'）",
+      guideCard1Body: "塩基配列を逆向きにし、対合する相補塩基（A↔T/U, G↔C）へ変換します（例: 5'-ATGC-3' → 5'-GCAT-3'）。PCRプライマー設計や標準的な相補鎖表記に使用します。",
+      guideCard2Title: '逆向き（Reverse）',
+      guideCard2Body: '相補塩基への置換は行わず、塩基配列の並び順のみを末尾から先頭へ反転します（例: ATGC → CGTA）。DNA表記（T）とRNA表記（U）の切り替えにも対応しています。',
+      guideCard3Title: "相補鎖（Complement / 3' → 5'）",
+      guideCard3Body: "並び順を変えずに対合塩基へ変換し、元の 5' → 3' 配列とそのまま向き合う 3' → 5' 鎖を表示します（例: 5'-ATGC-3' → 3'-TACG-5'）。",
+      guideCard4Title: 'T ⇔ U 変換・FASTA / 改行なし文字列変換',
+      guideCard4Body: 'チミン（T）とウラシル（U）を直接書き換えるDNA⇔RNA表記変換に加え、指定文字数（初期値60文字）折り返しのFASTA形式と改行なし文字列をワンクリックで相互変換できます。',
 
       // フッター表記
       footerPrivacyTitle: '配列データの機密保持・プライバシー保護:',

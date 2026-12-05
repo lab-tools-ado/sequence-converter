@@ -3,10 +3,81 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Google Search Console 所有権確認タグ -->
+  <meta name="google-site-verification" content="G9y5f3dVCu-MZ_JAJZDSJ6b9GzbVONO-lLPmgxwRsxc" />
   <!-- 塩基配列の外部漏洩を防ぐため、外部通信先は GoatCounter 統計サーバーのみに厳格制限 -->
   <meta http-equiv="Content-Security-Policy" content="connect-src https://*.goatcounter.com; object-src 'none'; form-action 'none';">
-  <meta name="description" content="Free online DNA and RNA sequence converter for research. Generate reverse complement, complement, reverse, and T/U swap sequences in FASTA or plain string format. 塩基配列（DNA/RNA）の逆相補鎖・相補鎖・逆向き・T⇔U変換ツール。">
-  <title>DNA / RNA Sequence Converter | Reverse Complement, Complement &amp; T/U Swap</title>
+  <title>DNA / RNA Sequence Converter | シーケンスコンバーター・塩基配列変換 (Reverse Complement &amp; FASTA)</title>
+  <meta name="description" content="Free online DNA and RNA sequence converter for research: Reverse Complement, Complement, Reverse, T/U Swap, and FASTA formatting. 研究用の無料シーケンスコンバーター（塩基配列変換Webアプリ）。DNA・RNAの逆相補鎖・相補鎖・逆向き・T⇔U変換・FASTA整形にブラウザ完結で対応。">
+  <link rel="canonical" href="https://lab-tools-ado.github.io/sequence-converter/">
+
+  <!-- SNS・外部紹介リンク用のOpen Graph設定 -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://lab-tools-ado.github.io/sequence-converter/">
+  <meta property="og:title" content="DNA / RNA Sequence Converter | シーケンスコンバーター・塩基配列変換ツール">
+  <meta property="og:description" content="Instantly convert DNA/RNA sequences into Reverse Complement, Complement, Reverse, and T/U Swap in FASTA or plain format. 100% client-side processing.">
+  <meta property="og:site_name" content="DNA / RNA Sequence Converter">
+
+  <!-- Google検索エンジン向け構造化データ（WebApplication + FAQ） -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "DNA / RNA Sequence Converter",
+        "alternateName": [
+          "シーケンスコンバーター",
+          "塩基配列変換システム",
+          "塩基配列変換ツール",
+          "DNA RNA 配列変換",
+          "Nucleotide Sequence Converter",
+          "Reverse Complement Converter"
+        ],
+        "url": "https://lab-tools-ado.github.io/sequence-converter/",
+        "applicationCategory": "ScientificApplication",
+        "operatingSystem": "Any (Web Browser)",
+        "inLanguage": ["en", "ja"],
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "featureList": [
+          "Reverse Complement (5' to 3') / 逆相補鎖変換",
+          "Reverse Sequence / 逆向き配列変換",
+          "Complement (3' to 5') / 相補鎖変換",
+          "Thymine (T) and Uracil (U) Swap / T⇔U変換（DNA・RNA表記変換）",
+          "FASTA line wrapping and plain string formatting / FASTA形式・改行なし文字列変換",
+          "Multi-FASTA batch file conversion and IUPAC ambiguity code support"
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "逆相補鎖（Reverse Complement）と相補鎖（Complement）の違いは何ですか？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "相補鎖（Complement）は塩基の並び順を変えずに対合塩基（A↔T/U, G↔C）へ置き換えた 3'→5' 方向の配列です。逆相補鎖（Reverse Complement）はさらに向きを反転させて標準的な 5'→3' 方向で記述した配列であり、PCRプライマーの発注や一般的な配列解析には逆相補鎖を使用します。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Are uploaded FASTA files or nucleotide sequences sent to an external server?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. All DNA and RNA sequence conversions are executed 100% locally inside your web browser memory. Nucleotide sequences and file contents are never transmitted to any server."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -286,6 +357,40 @@
         </button>
       </div>
       <div id="selfTestResultBox" class="self-test-result hidden" aria-live="polite"></div>
+    </section>
+
+    <!-- 4. 機能・用語ガイド（研究リファレンス＆日英検索エンジン対応） -->
+    <section class="card guide-card" aria-labelledby="guideHeading">
+      <h2 id="guideHeading" class="guide-main-title">Quick Reference: DNA / RNA Sequence Converter (塩基配列変換・シーケンスコンバーター)</h2>
+      <p id="guideIntro" class="guide-intro-text">
+        A browser-based nucleotide sequence converter for molecular biology, genetics, and bioinformatics research. Supports single sequences, multi-FASTA batch files, IUPAC ambiguity codes, and case preservation.
+      </p>
+      <div class="guide-grid">
+        <div class="guide-item">
+          <h3 id="guideCard1Title" class="guide-item-title">Reverse Complement (逆相補鎖 / 5' → 3')</h3>
+          <p id="guideCard1Body" class="guide-item-body">
+            Reverses the sequence order and pairs complementary bases (A↔T/U, G↔C). Standard 5' → 3' output for PCR primer design, cDNA synthesis, and sequence alignment (e.g., 5'-ATGC-3' → 5'-GCAT-3').
+          </p>
+        </div>
+        <div class="guide-item">
+          <h3 id="guideCard2Title" class="guide-item-title">Reverse (逆向き配列)</h3>
+          <p id="guideCard2Body" class="guide-item-body">
+            Inverts the sequence from end to start without complementary base pairing (e.g., ATGC → CGTA), optionally normalizing between DNA (T) and RNA (U) notation.
+          </p>
+        </div>
+        <div class="guide-item">
+          <h3 id="guideCard3Title" class="guide-item-title">Complement (相補鎖 / 3' → 5')</h3>
+          <p id="guideCard3Body" class="guide-item-body">
+            Replaces each nucleotide with its Watson-Crick partner in place without reversing order, representing the antiparallel 3' → 5' strand (e.g., 5'-ATGC-3' → 3'-TACG-5').
+          </p>
+        </div>
+        <div class="guide-item">
+          <h3 id="guideCard4Title" class="guide-item-title">T ⇔ U Swap &amp; FASTA Formatter (T・U変換 / FASTA整形)</h3>
+          <p id="guideCard4Body" class="guide-item-body">
+            Directly converts Thymine (T) ↔ Uracil (U) for DNA/RNA transcription notation, and switches instantly between wrapped FASTA format (default 60 bp/line) and plain uninterrupted strings.
+          </p>
+        </div>
+      </div>
     </section>
   </main>
 
